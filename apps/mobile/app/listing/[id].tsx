@@ -9,7 +9,7 @@ import { Scrim } from '@/components/Scrim';
 import { Avatar, BackButton, Button, EmptyState, Icon, Pill, RoundButton, FocusStatusBar } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { DEAL_LABEL, timeAgo, useHome } from '@/lib/data';
+import { DEAL_LABEL, longDate, useHome } from '@/lib/data';
 import { colors, radius, type } from '@/lib/theme';
 
 export default function ListingDetail() {
@@ -93,13 +93,14 @@ export default function ListingDetail() {
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               <Pill label={DEAL_LABEL[home.deal]} tone="green" />
               {home.top ? <Pill label="TOP" tone="gold" strong /> : null}
-              {home.isDemo ? <Pill label="Namuna" tone="mint" /> : null}
+              {home.mortgage ? <Pill label="Ipoteka mumkin" tone="mint" /> : null}
+              {home.isDemo ? <Pill label="Namuna" tone="soft" /> : null}
             </View>
             <Text style={styles.title}>{home.title}</Text>
             <View style={styles.meta}>
               <Icon name="map-pin" size={15} color={colors.muted} />
               <Text style={type.small}>
-                {home.district} · {timeAgo(home.postedAt)}
+                {home.district} · {longDate(home.postedAt)}
               </Text>
             </View>
           </View>
@@ -145,7 +146,7 @@ export default function ListingDetail() {
             </View>
           ) : null}
 
-          <View style={styles.map}>
+          <Pressable style={styles.map} onPress={() => router.push('/map')} accessibilityRole="link" accessibilityLabel="Xaritada ochish">
             {Array.from({ length: 8 }, (_, i) => (
               <View key={`h${i}`} style={[styles.gridLine, { top: i * 30, left: 0, right: 0, height: 1 }]} />
             ))}
@@ -157,9 +158,9 @@ export default function ListingDetail() {
               <View style={styles.pin} />
             </View>
             <View style={styles.mapLabel}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink }}>{home.district}</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink }}>Xaritada ochish</Text>
             </View>
-          </View>
+          </Pressable>
 
           <View style={styles.owner}>
             <Avatar name={home.owner} />
@@ -190,14 +191,18 @@ export default function ListingDetail() {
         ) : (
           <>
             <Button label="Yozish" tone="outline" size="md" style={{ height: 56, paddingHorizontal: 18 }} onPress={write} loading={chat.isPending} />
-            <Button
-              label="Qoʻngʻiroq"
-              icon="phone"
-              tone="green"
-              size="md"
-              style={{ height: 56 }}
-              onPress={() => Alert.alert('Qoʻngʻiroq', home.isDemo ? 'Namuna eʼlon: raqam ulanmagan.' : 'Raqam chat orqali soʻraladi.')}
-            />
+            {home.deal === 'kunlik' ? (
+              <Button label="Bron qilish" icon="calendar" tone="green" size="md" style={{ height: 56 }} onPress={() => router.push(`/booking/${home.id}`)} />
+            ) : (
+              <Button
+                label="Qoʻngʻiroq"
+                icon="phone"
+                tone="green"
+                size="md"
+                style={{ height: 56 }}
+                onPress={() => Alert.alert('Qoʻngʻiroq', home.isDemo ? 'Namuna eʼlon: raqam ulanmagan.' : 'Raqam chat orqali soʻraladi.')}
+              />
+            )}
           </>
         )}
       </View>
@@ -211,8 +216,8 @@ const styles = StyleSheet.create({
   hero: { height: 440, backgroundColor: colors.photo },
   heroTop: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   thumbs: { position: 'absolute', left: 16, bottom: 44, flexDirection: 'row', gap: 6 },
-  thumb: { width: 46, height: 46, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)' },
-  thumbOn: { borderColor: colors.white },
+  thumb: { width: 52, height: 52, borderRadius: 14, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', opacity: 0.75 },
+  thumbOn: { borderColor: colors.white, opacity: 1 },
   counter: {
     position: 'absolute', right: 16, bottom: 44, height: 30, paddingHorizontal: 12, borderRadius: radius.pill,
     backgroundColor: 'rgba(14,20,17,0.55)', justifyContent: 'center',

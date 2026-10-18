@@ -1,13 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, EmptyState, Icon, Segmented } from '@/components/ui';
+import { Photo } from '@/components/Photo';
+import { Chip, EmptyState, Icon } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { timeAgo } from '@/lib/data';
-import { colors, radius, shadow, TAB_BAR_SPACE, type } from '@/lib/theme';
+import { shortDate, toHome, type RawListing } from '@/lib/data';
+import { colors, radius, TAB_BAR_SPACE } from '@/lib/theme';
 
 interface ChatRow {
   id: string;
@@ -19,20 +20,58 @@ interface ChatRow {
   listing: { id: string; title: string; status: string } | null;
 }
 
+type Tab = 'all' | 'uy' | 'ish';
+
+function when(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const today = new Date().setHours(0, 0, 0, 0);
+  if (+d >= today) return d.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+  if (+d >= today - 86_400_000) return 'Kecha';
+  return shortDate(iso);
+}
+
 export default function ChatList() {
   const router = useRouter();
   const { me } = useAuth();
-  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
   const { data, isLoading, isRefetching, refetch } = useQuery({
     queryKey: ['chats'],
     queryFn: async () => (await getApi().chats.list()) as unknown as ChatRow[],
     refetchInterval: 15_000,
   });
+  const chats = data ?? [];
 
-  const rows = (data ?? [])
-    .filter((c) => filter === 'all' || c.unread > 0)
-    .filter((c) => !q || (c.listing?.title ?? '').toLowerCase().includes(q.toLowerCase()));
+  // Listing details give each row its photo, price and Uy-joy / Ish kind.
+  const listings = useQueries({
+    queries: chats.map((c) => ({
+      queryKey: ['listing-raw', c.listingId],
+      staleTime: 5 * 60_000,
+      queryFn: async () => (await getApi().listings.get(c.listingId)) as unknown as RawListing,
+    })),
+  });
+  const byId = new Map(listings.map((l) => l.data).filter((l): l is RawListing => Boolean(l)).map((l) => [l.id, l]));
+
+  const rows = chats
+    .map((c) => {
+      const raw = byId.get(c.listingId);
+      const kind: Tab = raw?.type === 'job' ? 'ish' : 'uy';
+      const home = raw && kind === 'uy' ? toHome(raw) : null;
+      const iAmSeller = c.sellerId === me?.user.id;
+      const title = c.listing?.title ?? raw?.title ?? 'Eʼlon mavjud emas';
+      return {
+        ...c,
+        kind,
+        title,
+        name: iAmSeller ? (kind === 'ish' ? 'Nomzod' : 'Xaridor') : kind === 'ish' ? 'Ish beruvchi' : 'Sotuvchi',
+        topic: home ? `${title} · ${home.price}` : title,
+        image: home?.images[0],
+        last: iAmSeller ? 'Eʼloningiz boʻyicha yozishdi' : 'Eʼlon boʻyicha suhbat',
+      };
+    })
+    .filter((c) => tab === 'all' || c.kind === tab)
+    .filter((c) => !q || `${c.title} ${c.name}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -43,26 +82,29 @@ export default function ChatList() {
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.green} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={type.display}>Xabarlar</Text>
-            <View style={[styles.field, shadow.soft]}>
+            <Text style={styles.h1}>Xabarlar</Text>
+            <View style={styles.field}>
               <Icon name="search" size={18} color={colors.muted} />
               <TextInput
                 value={q}
                 onChangeText={setQ}
-                placeholder="Suhbatlarni qidirish"
+                placeholder="Ism yoki eʼlon"
                 placeholderTextColor={colors.dim}
                 style={styles.input}
-                accessibilityLabel="Suhbatlarni qidirish"
+                accessibilityLabel="Suhbat qidirish"
               />
             </View>
-            <Segmented
-              options={[
-                { value: 'all', label: 'Hammasi' },
-                { value: 'unread', label: 'Oʻqilmagan' },
-              ]}
-              value={filter}
-              onChange={setFilter}
-            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(
+                [
+                  ['all', 'Barchasi'],
+                  ['uy', 'Uy-joy'],
+                  ['ish', 'Ish'],
+                ] as const
+              ).map(([id, label]) => (
+                <Chip key={id} label={label} tone="ink" selected={tab === id} onPress={() => setTab(id)} />
+              ))}
+            </View>
           </View>
         }
         ListEmptyComponent={
@@ -73,28 +115,37 @@ export default function ChatList() {
           )
         }
         renderItem={({ item }) => {
-          const iAmSeller = item.sellerId === me?.user.id;
-          const title = item.listing?.title ?? 'Eʼlon mavjud emas';
+          const un = item.unread > 0;
           return (
             <Pressable
               onPress={() => router.push(`/chat/${item.id}`)}
-              style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [styles.row, un && { backgroundColor: colors.surface }, pressed && { opacity: 0.8 }]}
             >
-              <Avatar name={title} tone={iAmSeller ? 'gold' : 'deep'} size={52} />
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <View style={styles.rowTop}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
-                    {title}
-                  </Text>
-                  <Text style={[styles.time, item.unread > 0 && { color: colors.green, fontWeight: '700' }]}>
-                    {item.lastMessageAt ? timeAgo(item.lastMessageAt) : ''}
-                  </Text>
+              <View>
+                {item.image ? (
+                  <Photo seed={item.listingId} source={item.image} style={styles.img} />
+                ) : (
+                  <View style={[styles.img, { backgroundColor: item.kind === 'ish' ? colors.goldSoft : colors.mint, alignItems: 'center', justifyContent: 'center' }]}>
+                    <Icon name={item.kind === 'ish' ? 'briefcase' : 'home'} size={22} color={item.kind === 'ish' ? colors.goldInk : colors.green} />
+                  </View>
+                )}
+                <View style={styles.initial}>
+                  <Text style={styles.initialText}>{item.name[0]}</Text>
                 </View>
-                <View style={styles.rowTop}>
-                  <Text style={type.small} numberOfLines={1}>
-                    {iAmSeller ? 'Xaridor siz bilan bogʻlandi' : 'Sotuvchi bilan suhbat'}
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <View style={styles.line}>
+                  <Text style={styles.name}>{item.name}</Text>
+                  <Text style={[styles.time, un && { color: colors.green, fontWeight: '700' }]}>{when(item.lastMessageAt)}</Text>
+                </View>
+                <Text style={styles.topic} numberOfLines={1}>
+                  {item.topic}
+                </Text>
+                <View style={styles.line}>
+                  <Text style={[styles.last, un && { color: colors.ink, fontWeight: '600' }]} numberOfLines={1}>
+                    {un ? `${item.unread} ta yangi xabar` : item.last}
                   </Text>
-                  {item.unread > 0 ? (
+                  {un ? (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{item.unread}</Text>
                     </View>
@@ -104,7 +155,7 @@ export default function ChatList() {
             </Pressable>
           );
         }}
-        ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: 2 }} />}
       />
     </SafeAreaView>
   );
@@ -112,14 +163,23 @@ export default function ChatList() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ground },
-  list: { paddingHorizontal: 20, paddingBottom: TAB_BAR_SPACE },
-  header: { gap: 14, paddingTop: 16, paddingBottom: 16 },
-  field: { height: 52, borderRadius: radius.pill, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
+  list: { paddingHorizontal: 12, paddingBottom: TAB_BAR_SPACE },
+  header: { gap: 14, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 8 },
+  h1: { fontSize: 34, letterSpacing: -1.5, fontWeight: '800', color: colors.ink },
+  field: { height: 50, borderRadius: radius.pill, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   input: { flex: 1, fontSize: 15, color: colors.ink },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.surface },
-  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  rowTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink },
+  row: { flexDirection: 'row', gap: 14, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 22 },
+  img: { width: 56, height: 56, borderRadius: 18 },
+  initial: {
+    position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.deep,
+    borderWidth: 2, borderColor: colors.ground, alignItems: 'center', justifyContent: 'center',
+  },
+  initialText: { color: colors.goldSoft, fontSize: 11, fontWeight: '800' },
+  line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  name: { fontWeight: '800', fontSize: 15, color: colors.ink },
   time: { fontSize: 12, color: colors.muted },
-  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: colors.white, fontSize: 12, fontWeight: '800' },
+  topic: { fontSize: 12, fontWeight: '700', color: colors.green },
+  last: { flex: 1, fontSize: 14, color: colors.muted },
+  badge: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: colors.white, fontSize: 11, fontWeight: '800' },
 });

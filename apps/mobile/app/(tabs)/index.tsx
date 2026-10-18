@@ -7,17 +7,22 @@ import { FeaturedCard, GigCard, HomeRow, JobCard } from '@/components/cards';
 import { Scrim } from '@/components/Scrim';
 import { Chip, Icon, RoundButton, SectionHeader, Segmented, FocusStatusBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { greeting, useHomes, useJobs, type Deal } from '@/lib/data';
+import { filtersToParams, greeting, useHomes, useJobs, type Deal, type HomeFilters } from '@/lib/data';
+import { usePrefs } from '@/lib/prefs';
 import { photos } from '@/lib/images';
 import { colors, radius, shadow, TAB_BAR_SPACE, type } from '@/lib/theme';
 
 type Section = 'uyjoy' | 'ish';
 
-const CATS: { id: Deal | 'all'; label: string }[] = [
-  { id: 'all', label: 'Hammasi' },
-  { id: 'sotuv', label: 'Sotuv' },
-  { id: 'ijara', label: 'Ijara' },
-  { id: 'kunlik', label: 'Kunlik' },
+type Cat = Deal | 'all' | 'yangi' | 'tijorat';
+
+const CATS: { id: Cat; label: string; filters: HomeFilters }[] = [
+  { id: 'all', label: 'Hammasi', filters: {} },
+  { id: 'sotuv', label: 'Sotuv', filters: { deal: 'sotuv' } },
+  { id: 'ijara', label: 'Ijara', filters: { deal: 'ijara' } },
+  { id: 'kunlik', label: 'Kunlik', filters: { deal: 'kunlik' } },
+  { id: 'yangi', label: 'Yangi bino', filters: { newBuild: true } },
+  { id: 'tijorat', label: 'Tijorat', filters: { kinds: ['tijorat'] } },
 ];
 
 const SECTIONS = [
@@ -31,15 +36,19 @@ function useFirstName() {
 }
 
 export default function Home() {
-  const [section, setSection] = useState<Section>('uyjoy');
+  const { prefs } = usePrefs();
+  // People who only came for work land on the jobs feed.
+  const jobsOnly = Boolean(prefs.interests?.length && prefs.interests.every((i) => i === 'job' || i === 'hire'));
+  const [section, setSection] = useState<Section>(jobsOnly ? 'ish' : 'uyjoy');
   return section === 'uyjoy' ? <HomesFeed onSection={setSection} /> : <JobsFeed onSection={setSection} />;
 }
 
 function HomesFeed({ onSection }: { onSection: (s: Section) => void }) {
   const router = useRouter();
   const name = useFirstName();
-  const [cat, setCat] = useState<Deal | 'all'>('all');
-  const { data, isLoading, isRefetching, refetch } = useHomes({ deal: cat });
+  const [cat, setCat] = useState<Cat>('all');
+  const filters = CATS.find((c) => c.id === cat)!.filters;
+  const { data, isLoading, isRefetching, refetch } = useHomes(filters);
   const homes = data ?? [];
   const featured = homes.filter((h) => h.deal === 'sotuv' || h.top).slice(0, 5);
   const featuredList = featured.length ? featured : homes.slice(0, 5);
@@ -94,7 +103,11 @@ function HomesFeed({ onSection }: { onSection: (s: Section) => void }) {
         ) : (
           <>
             <View style={[styles.pad, { marginTop: 18 }]}>
-              <SectionHeader title="Tanlangan uylar" action="Hammasi" onAction={() => router.push('/search')} />
+              <SectionHeader
+                title="Tanlangan uylar"
+                action="Hammasi"
+                onAction={() => router.push({ pathname: '/results', params: filtersToParams(filters) })}
+              />
             </View>
             <ScrollView
               horizontal
@@ -110,7 +123,7 @@ function HomesFeed({ onSection }: { onSection: (s: Section) => void }) {
 
             {near.length > 0 ? (
               <View style={[styles.pad, { marginTop: 26 }]}>
-                <SectionHeader title="Yaqin atrofda" action="Hammasi" onAction={() => router.push('/search')} />
+                <SectionHeader title="Yaqin atrofda" action="Xaritada" actionIcon="map" onAction={() => router.push('/map')} />
                 <View style={{ gap: 10 }}>
                   {near.map((h) => (
                     <HomeRow key={h.id} home={h} />
@@ -187,7 +200,7 @@ function JobsFeed({ onSection }: { onSection: (s: Section) => void }) {
             {gigs.length > 0 ? (
               <View style={{ marginTop: 22 }}>
                 <View style={styles.pad}>
-                  <SectionHeader title="Kunlik ish · bugun" />
+                  <SectionHeader title="Kunlik ish · bugun" action="5 km ichida" />
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.carousel, { gap: 12 }]}>
                   {gigs.map((g, i) => (
@@ -198,7 +211,7 @@ function JobsFeed({ onSection }: { onSection: (s: Section) => void }) {
             ) : null}
 
             <View style={[styles.pad, { marginTop: 24 }]}>
-              <SectionHeader title="Siz uchun vakansiyalar" />
+              <SectionHeader title="Siz uchun vakansiyalar" action="Arizalarim" onAction={() => router.push('/applications')} />
               <View style={{ gap: 10 }}>
                 {jobs.map((j) => (
                   <JobCard key={j.id} job={j} />
@@ -211,17 +224,6 @@ function JobsFeed({ onSection }: { onSection: (s: Section) => void }) {
           </>
         )}
 
-        <View style={[styles.promo, { backgroundColor: colors.goldSoft }]}>
-          <Image source={photos.ishQuruvchi} style={styles.promoImg} contentFit="cover" />
-          <Scrim color="242,227,179" horizontal from={0.45} to={0.8} max={1} reverse />
-          <View style={styles.promoBody}>
-            <Text style={[styles.promoKicker, { color: colors.green }]}>ISH BERUVCHILAR UCHUN</Text>
-            <Text style={[styles.promoTitle, { color: colors.ink }]}>Xodimni bugunoq toping</Text>
-            <Pressable onPress={() => router.push('/post')} style={[styles.promoBtn, { backgroundColor: colors.ink }]}>
-              <Text style={[styles.promoBtnText, { color: colors.white }]}>Vakansiya joylash</Text>
-            </Pressable>
-          </View>
-        </View>
       </ScrollView>
     </View>
   );

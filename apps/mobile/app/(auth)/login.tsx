@@ -161,6 +161,14 @@ export default function Login() {
 
         <View style={styles.bottom}>
           <Button label="Kod olish" onPress={sendCode} loading={busy} disabled={digits.length !== 9} />
+          <Button
+            label="Telegram orqali kirish"
+            icon="send"
+            tone="outline"
+            iconColor={colors.green}
+            style={{ height: 56 }}
+            onPress={() => Alert.alert('Tez orada', 'Telegram orqali kirish keyingi yangilanishda qoʻshiladi. Hozircha SMS koddan foydalaning.')}
+          />
           <Text style={styles.terms}>
             Davom etib, <Text style={styles.link}>Foydalanish shartlari</Text> va <Text style={styles.link}>Maxfiylik siyosati</Text>ga rozilik
             bildirasiz.

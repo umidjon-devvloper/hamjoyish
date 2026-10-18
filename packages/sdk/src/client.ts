@@ -1,4 +1,6 @@
 import type {
+  AppNotification,
+  Application,
   Chat,
   Listing,
   ListingSearchQuery,
@@ -137,6 +139,20 @@ export class JoymeeClient {
     update: (id: string, patch: Partial<Listing>) => this.request<Listing>(`listings/${id}`, { method: 'PATCH', body: patch }),
     publish: (id: string) => this.request<Listing>(`listings/${id}/publish`, { method: 'POST' }),
     remove: (id: string) => this.request<{ ok: true }>(`listings/${id}`, { method: 'DELETE' }),
+    mine: (status?: Listing['status']) => this.request<Listing[]>('listings/mine', { query: { status } }),
+  };
+
+  readonly applications = {
+    apply: (listingId: string, coverLetter?: string) =>
+      this.request<Application>('applications', { method: 'POST', body: { listingId, coverLetter } }),
+    mine: () => this.request<Array<{ app: Application; listing: Listing | null }>>('applications/mine'),
+  };
+
+  readonly notifications = {
+    list: () => this.request<AppNotification[]>('notifications'),
+    unreadCount: () => this.request<{ count: number }>('notifications/unread-count'),
+    readAll: () => this.request<{ ok: true }>('notifications/read-all', { method: 'POST' }),
+    read: (id: string) => this.request<{ ok: true }>(`notifications/${id}/read`, { method: 'POST' }),
   };
 
   readonly chats = {

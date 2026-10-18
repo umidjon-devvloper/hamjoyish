@@ -1,11 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { DEAL_LABEL, type Home, type Job } from '@/lib/data';
+import { DEAL_LABEL, shortDate, type Home, type Job } from '@/lib/data';
 import { useSaved } from '@/lib/saved';
 import { colors, radius, shadow, type } from '@/lib/theme';
 import { Photo } from './Photo';
 import { Scrim } from './Scrim';
-import { Icon, Pill } from './ui';
+import { Pill } from './ui';
 
 export function SaveButton({ id, tone = 'glass', size = 44 }: { id: string; tone?: 'glass' | 'light'; size?: number }) {
   const { isSaved, toggle } = useSaved();
@@ -21,11 +22,14 @@ export function SaveButton({ id, tone = 'glass', size = 44 }: { id: string; tone
       style={[
         cardStyles.save,
         { width: size, height: size, borderRadius: size / 2 },
-        glass ? cardStyles.saveGlass : { backgroundColor: colors.surface },
+        glass ? cardStyles.saveGlass : { backgroundColor: 'rgba(255,255,255,0.94)' },
       ]}
     >
-      <Icon name="heart" size={size * 0.43} color={on ? (glass ? colors.goldSoft : colors.green) : glass ? colors.white : colors.ink} />
-      {on ? <View style={[cardStyles.saveDot, { backgroundColor: glass ? colors.goldSoft : colors.green }]} /> : null}
+      <Ionicons
+        name={on ? 'heart' : 'heart-outline'}
+        size={size * 0.46}
+        color={glass ? colors.white : on ? colors.green : colors.ink}
+      />
     </Pressable>
   );
 }
@@ -127,6 +131,50 @@ export function HomeTile({ home }: { home: Home }) {
   );
 }
 
+/** Result-list card: rounded photo with badges, text below (no card background). */
+export function ResultCard({ home }: { home: Home }) {
+  const router = useRouter();
+  const badge = home.mortgage ? 'Ipoteka' : home.newBuild ? 'Yangi bino' : home.fromOwner ? 'Egasidan' : DEAL_LABEL[home.deal];
+  return (
+    <View>
+      <View style={cardStyles.resultPhoto}>
+        <Pressable onPress={() => router.push(`/listing/${home.id}`)} style={StyleSheet.absoluteFill} accessibilityLabel={home.title}>
+          <Photo seed={home.id} source={home.images[0]} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+        </Pressable>
+        <View style={[cardStyles.featuredBadges, { top: 12, left: 12 }]} pointerEvents="none">
+          {home.top ? <Pill label="TOP" tone="gold" strong /> : null}
+          <Pill label={badge} tone="white" />
+        </View>
+        <View style={{ position: 'absolute', top: 8, right: 8 }}>
+          <SaveButton id={home.id} tone="light" />
+        </View>
+        {home.images.length > 1 ? (
+          <View style={cardStyles.dots} pointerEvents="none">
+            {home.images.slice(0, 5).map((_, i) => (
+              <View key={i} style={[cardStyles.dotSm, i === 0 && cardStyles.dotSmOn]} />
+            ))}
+          </View>
+        ) : null}
+      </View>
+      <Pressable onPress={() => router.push(`/listing/${home.id}`)} style={cardStyles.resultBody}>
+        <View style={cardStyles.resultTop}>
+          <Text style={[cardStyles.tilePrice, type.num]}>
+            {home.price}
+            {home.unit ? <Text style={cardStyles.rowUnit}> {home.unit}</Text> : null}
+          </Text>
+          <Text style={type.small}>{shortDate(home.postedAt)}</Text>
+        </View>
+        <Text style={cardStyles.resultTitle} numberOfLines={1}>
+          {home.title}
+        </Text>
+        <Text style={type.small} numberOfLines={1}>
+          {home.facts.join(' · ') || home.district}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const GIG_BGS = [colors.goldSoft, colors.mint, '#E6E9F5'];
 
 export function GigCard({ job, index }: { job: Job; index: number }) {
@@ -202,7 +250,6 @@ export function JobCard({ job }: { job: Job }) {
 const cardStyles = StyleSheet.create({
   save: { alignItems: 'center', justifyContent: 'center' },
   saveGlass: { backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  saveDot: { position: 'absolute', bottom: 7, width: 4, height: 4, borderRadius: 2 },
 
   featured: { height: 372, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.photo },
   featuredBadges: { position: 'absolute', top: 14, left: 14, flexDirection: 'row', gap: 6 },
@@ -226,6 +273,14 @@ const cardStyles = StyleSheet.create({
   rowPrice: { fontSize: 17, fontWeight: '800', letterSpacing: -0.4, color: colors.ink, marginTop: 2 },
   rowUnit: { fontSize: 12, fontWeight: '500', color: colors.muted },
   rowSave: { justifyContent: 'flex-start' },
+
+  resultPhoto: { height: 236, borderRadius: 28, overflow: 'hidden', backgroundColor: colors.border },
+  resultBody: { paddingTop: 12, paddingHorizontal: 4, gap: 2 },
+  resultTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  resultTitle: { fontSize: 15, fontWeight: '600', color: colors.ink },
+  dots: { position: 'absolute', left: 0, right: 0, bottom: 12, flexDirection: 'row', justifyContent: 'center', gap: 5 },
+  dotSm: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
+  dotSmOn: { width: 18, backgroundColor: colors.white },
 
   tile: { borderRadius: 26, backgroundColor: colors.surface, overflow: 'hidden' },
   tilePhoto: { height: 210, backgroundColor: colors.photo },

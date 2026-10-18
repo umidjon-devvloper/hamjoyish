@@ -1,11 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Icon, RoundButton, type IconName } from '@/components/ui';
-import { getApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useMyApplications, useMyListings } from '@/lib/data';
+import { LANGUAGES, usePrefs } from '@/lib/prefs';
 import { useSaved } from '@/lib/saved';
 import { closeSocket } from '@/lib/socket';
 import { colors, radius, TAB_BAR_SPACE, type } from '@/lib/theme';
@@ -21,11 +21,9 @@ export default function Profile() {
   const router = useRouter();
   const { me, logout } = useAuth();
   const { ids } = useSaved();
-  const { data: chats } = useQuery({
-    queryKey: ['chats'],
-    enabled: Boolean(me),
-    queryFn: async () => (await getApi().chats.list()) as unknown as { unread: number }[],
-  });
+  const { prefs } = usePrefs();
+  const { data: mine } = useMyListings();
+  const { data: apps } = useMyApplications(prefs.demoApplied);
 
   const confirmLogout = () => {
     Alert.alert('Chiqish', 'Haqiqatan ham hisobdan chiqmoqchimisiz?', [
@@ -49,7 +47,7 @@ export default function Profile() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.top}>
           <Text style={type.display}>Profil</Text>
-          <RoundButton icon="settings" label="Sozlamalar" onPress={soon} />
+          <RoundButton icon="settings" label="Sozlamalar" onPress={() => router.push('/settings')} />
         </View>
 
         <View style={styles.hero}>
@@ -69,28 +67,27 @@ export default function Profile() {
             </View>
           </View>
           <View style={styles.stats}>
+            <Stat value={(mine ?? []).length} label="Eʼlonlarim" onPress={() => router.push('/my-listings')} />
             <Stat value={ids.length} label="Saqlangan" onPress={() => router.push('/saved')} />
-            <Stat value={(chats ?? []).length} label="Suhbatlar" onPress={() => router.push('/chat')} />
-            <Stat value={(chats ?? []).reduce((n, c) => n + c.unread, 0)} label="Yangi xabar" onPress={() => router.push('/chat')} />
+            <Stat value={(apps ?? []).length} label="Arizalar" onPress={() => router.push('/applications')} />
           </View>
         </View>
 
         <Group>
-          <Row icon="plus-circle" tone="mint" label="Eʼlon joylash" onPress={() => router.push('/post')} />
-          <Row icon="heart" tone="soft" label="Saqlanganlar" onPress={() => router.push('/saved')} />
-          <Row icon="bell" tone="gold" label="Bildirishnomalar" onPress={() => router.push('/notifications')} last />
+          <Row icon="home" tone="mint" label="Mening eʼlonlarim" onPress={() => router.push('/my-listings')} />
+          <Row icon="briefcase" tone="gold" label="Arizalarim" onPress={() => router.push('/applications')} />
+          <Row icon="heart" tone="soft" label="Saqlanganlar" onPress={() => router.push('/saved')} last />
         </Group>
 
         <Group>
-          <Row label="Til" value="Oʻzbekcha" onPress={soon} />
+          <Row label="Sozlamalar" onPress={() => router.push('/settings')} />
+          <Row label="Til" value={LANGUAGES[prefs.language]} onPress={() => router.push('/settings')} />
           <Row label="Yordam markazi" onPress={soon} />
-          <Row label="Foydalanish shartlari" onPress={soon} />
           <Pressable onPress={confirmLogout} style={styles.row}>
             <Text style={[styles.rowLabel, { color: colors.danger, fontWeight: '700' }]}>Chiqish</Text>
           </Pressable>
         </Group>
 
-        <Text style={styles.version}>HamJoy · v0.1.0</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -168,5 +165,4 @@ const styles = StyleSheet.create({
   rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.hairline },
   rowIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink },
-  version: { textAlign: 'center', fontSize: 12, color: colors.dim, letterSpacing: 0.4 },
 });

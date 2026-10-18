@@ -3,7 +3,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { colors, radius, shadow, type } from '@/lib/theme';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -19,6 +19,7 @@ export function RoundButton({
   label,
   dot,
   tone = 'light',
+  iconColor,
   style,
 }: {
   icon: IconName;
@@ -26,6 +27,7 @@ export function RoundButton({
   label: string;
   dot?: boolean;
   tone?: 'light' | 'glass' | 'dark';
+  iconColor?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const t = roundTones[tone];
@@ -37,7 +39,7 @@ export function RoundButton({
       hitSlop={6}
       style={({ pressed }) => [styles.round, t.box, tone === 'light' && shadow.soft, pressed && styles.pressed, style]}
     >
-      <Icon name={icon} size={20} color={t.fg} />
+      <Icon name={icon} size={20} color={iconColor ?? t.fg} />
       {dot ? <View style={[styles.dot, { borderColor: tone === 'dark' ? colors.deep : colors.white }]} /> : null}
     </Pressable>
   );
@@ -85,9 +87,11 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
-  tone?: 'light' | 'dark';
+  /** light: ink pill on grey · raised: white pill on grey · dark: white pill on deep green. */
+  tone?: 'light' | 'raised' | 'dark';
 }) {
   const dark = tone === 'dark';
+  const raised = tone === 'raised';
   return (
     <View style={[styles.segment, { backgroundColor: dark ? 'rgba(255,255,255,0.1)' : colors.field }]}>
       {options.map((o) => {
@@ -98,12 +102,17 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.segmentItem, on && { backgroundColor: dark ? colors.white : colors.ink }]}
+            style={[
+              styles.segmentItem,
+              raised && { height: 42 },
+              on && { backgroundColor: dark || raised ? colors.white : colors.ink },
+              on && raised && shadow.soft,
+            ]}
           >
             <Text
               style={[
                 styles.segmentText,
-                { color: on ? (dark ? colors.deep : colors.white) : dark ? 'rgba(255,255,255,0.8)' : '#3B4239' },
+                { color: on ? (dark ? colors.deep : raised ? colors.ink : colors.white) : dark ? 'rgba(255,255,255,0.8)' : '#3B4239' },
                 on && { fontWeight: '700' },
               ]}
             >
@@ -116,13 +125,23 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  tone = 'green',
+}: {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  tone?: 'green' | 'ink';
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected ? styles.chipOn : styles.chipOff]}
+      style={[styles.chip, selected ? [styles.chipOn, tone === 'ink' && { backgroundColor: colors.ink }] : styles.chipOff]}
     >
       <Text style={[styles.chipText, { color: selected ? colors.white : colors.ink }]}>{label}</Text>
     </Pressable>
@@ -136,6 +155,7 @@ const pillTones = {
   glass: { bg: colors.glass, fg: colors.white },
   soft: { bg: colors.ground, fg: colors.ink },
   dark: { bg: 'rgba(14,20,17,0.55)', fg: colors.white },
+  white: { bg: 'rgba(255,255,255,0.92)', fg: colors.ink },
 };
 
 export function Pill({ label, tone = 'soft', strong }: { label: string; tone?: keyof typeof pillTones; strong?: boolean }) {
@@ -160,6 +180,7 @@ export function Button({
   onPress,
   tone = 'ink',
   icon,
+  iconColor,
   loading,
   disabled,
   size = 'lg',
@@ -169,6 +190,7 @@ export function Button({
   onPress?: () => void;
   tone?: keyof typeof buttonTones;
   icon?: IconName;
+  iconColor?: string;
   loading?: boolean;
   disabled?: boolean;
   size?: 'md' | 'lg';
@@ -191,7 +213,7 @@ export function Button({
         <ActivityIndicator color={t.fg} />
       ) : (
         <>
-          {icon ? <Icon name={icon} size={18} color={t.fg} /> : null}
+          {icon ? <Icon name={icon} size={18} color={iconColor ?? t.fg} /> : null}
           <Text style={[styles.buttonText, { color: t.fg, fontSize: size === 'lg' ? 16 : 14 }]}>{label}</Text>
         </>
       )}
@@ -199,14 +221,34 @@ export function Button({
   );
 }
 
-export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionHeader({
+  title,
+  action,
+  actionIcon,
+  onAction,
+}: {
+  title: string;
+  action?: string;
+  actionIcon?: IconName;
+  onAction?: () => void;
+}) {
+  const label = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      {actionIcon ? <Icon name={actionIcon} size={15} color={colors.green} /> : null}
+      <Text style={styles.sectionAction}>{action}</Text>
+    </View>
+  );
   return (
     <View style={styles.sectionHeader}>
-      <Text style={type.h2}>{title}</Text>
+      <Text style={[type.h2, { flexShrink: 1 }]}>{title}</Text>
       {action ? (
-        <Pressable onPress={onAction} hitSlop={8}>
-          <Text style={styles.sectionAction}>{action}</Text>
-        </Pressable>
+        onAction ? (
+          <Pressable onPress={onAction} hitSlop={8} accessibilityRole="link">
+            {label}
+          </Pressable>
+        ) : (
+          label
+        )
       ) : null}
     </View>
   );
@@ -242,6 +284,47 @@ export function Avatar({ name, size = 52, tone = 'deep' }: { name: string; size?
   );
 }
 
+/** Small caps section label ("BUGUN", "KOʻRINISH"). */
+export function SectionLabel({ children, style }: { children: string; style?: StyleProp<TextStyle> }) {
+  return <Text style={[styles.sectionLabel, style]}>{children}</Text>;
+}
+
+/** iOS-style switch drawn to the design (52×32 track). */
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      hitSlop={8}
+      style={[styles.track, { backgroundColor: value ? colors.green : colors.border }]}
+    >
+      <View style={[styles.knob, { left: value ? 23 : 3 }]} />
+    </Pressable>
+  );
+}
+
+/** − n + counter. */
+export function Stepper({ value, onChange, min = 1, max = 9 }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
+  return (
+    <View style={styles.stepper}>
+      <Pressable accessibilityLabel="Kamaytirish" onPress={() => onChange(Math.max(min, value - 1))} style={[styles.stepBtn, value <= min && { opacity: 0.4 }]}>
+        <Icon name="minus" size={18} />
+      </Pressable>
+      <Text style={[styles.stepValue, type.num]}>{value}</Text>
+      <Pressable accessibilityLabel="Koʻpaytirish" onPress={() => onChange(Math.min(max, value + 1))} style={[styles.stepBtn, value >= max && { opacity: 0.4 }]}>
+        <Icon name="plus" size={18} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Grey drag handle + white rounded top for bottom sheets. */
+export function SheetHandle() {
+  return <View style={styles.handle} />;
+}
+
 export const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
@@ -271,6 +354,16 @@ export const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 32 },
   emptyIcon: { width: 64, height: 64, borderRadius: 22, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16 },
+  sectionLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2, color: colors.muted },
+  track: { width: 52, height: 32, borderRadius: 16 },
+  knob: {
+    position: 'absolute', top: 3, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.white,
+    shadowColor: colors.ink, shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  stepValue: { minWidth: 16, textAlign: 'center', fontWeight: '800', fontSize: 18, color: colors.ink },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 4 },
 });
 
 /** Status bar style that only applies while its screen is focused (tabs/stack screens stay mounted). */
