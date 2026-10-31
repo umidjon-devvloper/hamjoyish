@@ -1,0 +1,6 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "cd apps/api && npx drizzle-kit push --force --config=drizzle.config.ts && cd ../.. && node apps/api/dist/main.js"
+  }
+}
