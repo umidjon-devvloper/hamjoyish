@@ -144,9 +144,9 @@ export default function AdminDashboardPage() {
   const pendingJobs = jobs.data.filter((j) => j.status === 'pending').length;
   const openReports = reports.data.filter((r) => r.status === 'pending').length;
 
-  const saleCount = listings.filter((l) => l.dealType === 'sale').length;
-  const rentCount = listings.filter((l) => l.dealType === 'rent').length;
-  const dailyRentCount = listings.filter((l) => l.dealType === 'daily').length;
+  const saleCount = listings.filter((l) => l.deal === 'sotuv').length;
+  const rentCount = listings.filter((l) => l.deal === 'ijara' && l.rentPeriod !== 'kun').length;
+  const dailyRentCount = listings.filter((l) => l.deal === 'ijara' && l.rentPeriod === 'kun').length;
   const totalBreakdown = saleCount + rentCount + dailyRentCount + jobs.data.length;
 
   const chart = useMemo(() => {
@@ -172,7 +172,7 @@ export default function AdminDashboardPage() {
         id: l.id,
         href: ROUTES.listing(l.id),
         title: l.title,
-        type: l.dealType === 'sale' ? 'Sotuv' : l.dealType === 'rent' ? 'Ijara' : 'Kunlik',
+        type: l.deal === 'sotuv' ? 'Sotuv' : l.rentPeriod === 'kun' ? 'Kunlik' : 'Ijara',
         author: 'Foydalanuvchi',
         image: l.images[0],
         date: l.postedAt,

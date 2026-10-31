@@ -123,8 +123,8 @@ export default function AdminReportsPage() {
 
                 <div>
                   <p className="font-semibold text-slate-900">{r.reason}</p>
-                  {r.description && (
-                    <p className="mt-1 line-clamp-2 text-sm text-slate-500 italic">"{r.description}"</p>
+                  {r.details && (
+                    <p className="mt-1 line-clamp-2 text-sm text-slate-500 italic">"{r.details}"</p>
                   )}
                 </div>
 

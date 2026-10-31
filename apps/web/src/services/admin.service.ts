@@ -8,8 +8,10 @@ import type {
   LocationRecord,
   Report,
   ReportStatus,
+  ReportTargetType,
   JobStatus,
 } from '@/types';
+import type { User } from '@/types/user';
 import { users as seedUsers } from '@/data/users';
 import { categories as seedCategories } from '@/data/categories';
 import { isBackendEnabled } from '@/lib/backend/config';
@@ -160,10 +162,12 @@ export const adminService = {
           name: u.name || 'Nomaʼlum',
           phone: u.phone ?? '',
           email: u.email ?? '',
-          avatar: u.avatarUrl ?? '',
+          avatarUrl: u.avatarUrl ?? '',
           blocked: u.status === 'blocked',
-          role: u.role,
-          createdAt: u.createdAt,
+          role: u.role as 'seeker' | 'poster' | 'admin',
+          profileRole: 'individual' as User['profileRole'],
+          language: 'uz' as User['language'],
+          notifications: { emailAlerts: true, pushAlerts: true, jobMatches: true, chatMessages: true, marketing: false },
         }));
       } catch { /* fall through */ }
     }
@@ -200,9 +204,9 @@ export const adminService = {
         return reports.map((r) => ({
           id: String(r.id),
           targetId: String(r.targetId ?? ''),
-          targetType: String(r.targetType ?? 'listing'),
+          targetType: (r.targetType as ReportTargetType) ?? 'user',
           reason: String(r.reason ?? ''),
-          description: String(r.description ?? ''),
+          details: String(r.details ?? r.description ?? ''),
           reporterId: String(r.reporterId ?? ''),
           status: (r.status as ReportStatus) ?? 'pending',
           createdAt: String(r.createdAt ?? new Date().toISOString()),
@@ -324,6 +328,7 @@ export const adminService = {
         return locs.map((l) => ({
           id: String(l.id),
           label: l.nameUz,
+          slug: l.nameUz.toLowerCase().replace(/\s+/g, '-'),
           isActive: true,
         }));
       } catch { /* fall through */ }
@@ -337,7 +342,7 @@ export const adminService = {
     if (isRestBackendEnabled()) {
       try {
         const row = await adminApi.createLocation({ nameUz: label, nameRu: label }) as { id: number; nameUz: string };
-        return { id: String(row.id), label: row.nameUz, isActive: true };
+        return { id: String(row.id), label: row.nameUz, slug: row.nameUz.toLowerCase().replace(/\s+/g, '-'), isActive: true };
       } catch { /* fall through */ }
     }
 
@@ -354,7 +359,7 @@ export const adminService = {
         const data: { nameUz?: string; nameRu?: string } = {};
         if (patch.label) { data.nameUz = patch.label; data.nameRu = patch.label; }
         const row = await adminApi.updateLocation(Number(id), data) as { id: number; nameUz: string };
-        return { id: String(row.id), label: row.nameUz, isActive: patch.isActive ?? true };
+        return { id: String(row.id), label: row.nameUz, slug: row.nameUz.toLowerCase().replace(/\s+/g, '-'), isActive: patch.isActive ?? true };
       } catch { /* fall through */ }
     }
 
