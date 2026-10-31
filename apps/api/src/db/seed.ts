@@ -141,10 +141,7 @@ async function main() {
       },
     });
 
-  await db.execute(sql`
-    UPDATE locations SET geo = ST_SetSRID(ST_MakePoint(69.2797, 41.3111), 4326)::geography
-    WHERE id = 1 AND geo IS NULL
-  `);
+  // geo column removed from drizzle schema — skip PostGIS update
 
   // eslint-disable-next-line no-console
   console.log(`✓ Seeded ${CATEGORIES.length} categories, ${LOCATIONS.length} locations`);
