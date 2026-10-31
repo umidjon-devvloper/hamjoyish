@@ -13,8 +13,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@joymee/sdk": "workspace:*",
-    "@joymee/types": "workspace:*",
+    "@joymee/sdk": "*",
+    "@joymee/types": "*",
     "@tanstack/react-query": "^5.62.3",
     "@vercel/analytics": "^1.5.0",
     "clsx": "^2.1.1",
