@@ -5,6 +5,7 @@ import { getSiteUrl } from '@/lib/site-url';
 const SITE_NAME = 'HamJoy';
 const SITE_DESCRIPTION =
   "HamJoy — O'zbekistonda uy-joy ijarasi va savdosi, ish qidirish va e'lon joylash uchun yagona platforma.";
+const OG_IMAGE = 'https://d1n2ncjw6x.ufs.sh/f/Qr50LIUgLjc5Eg4M689v0I7Pp19uFv5ckw8zSJ3KAsGUenW6';
 
 export const siteConfig = {
   name: SITE_NAME,
@@ -42,11 +43,13 @@ export function createPageMetadata({
       siteName: SITE_NAME,
       type: 'website',
       locale: 'uz_UZ',
+      images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME }],
     },
     twitter: {
       card: 'summary_large_image',
       title: fullTitle,
       description: desc,
+      images: [OG_IMAGE],
     },
   };
 }
