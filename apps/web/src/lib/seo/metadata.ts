@@ -5,7 +5,7 @@ import { getSiteUrl } from '@/lib/site-url';
 const SITE_NAME = 'HamJoy';
 const SITE_DESCRIPTION =
   "HamJoy — O'zbekistonda uy-joy ijarasi va savdosi, ish qidirish va e'lon joylash uchun yagona platforma.";
-const OG_IMAGE = '/og-hamjoy.jpg';
+const OG_IMAGE = 'https://hamjoyish.vercel.app/og-hamjoy.jpg';
 
 export const siteConfig = {
   name: SITE_NAME,
