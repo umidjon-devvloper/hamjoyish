@@ -42,7 +42,7 @@ export function HomeHero() {
             <Link
               key={f.id}
               href={ROUTES.listing(f.id)}
-              className="group relative block aspect-[16/9] w-full shrink-0 overflow-hidden sm:aspect-[21/9]"
+              className="group relative block aspect-[2.5/1] w-full shrink-0 overflow-hidden sm:aspect-[3/1]"
             >
               {f.images[0] ? (
                 <Image

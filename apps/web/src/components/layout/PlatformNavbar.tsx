@@ -27,7 +27,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/lib/navigation/routes';
-import { getPlatformMode, PLATFORM_SECTIONS, type PlatformLink, type PlatformMode } from '@/lib/navigation/platform';
+import { PLATFORM_SECTIONS, type PlatformLink, type PlatformMode } from '@/lib/navigation/platform';
+import { usePlatformMode } from '@/context/PlatformModeContext';
 import { useNotifications } from '@/context/NotificationsContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { useAuth } from '@/context/AuthContext';
@@ -196,18 +197,18 @@ function NavAction({
 }
 
 /** Mobile: the desktop tab row is hidden, so the Uy-joy / Ish switch sits above the search. */
-function ModeSwitch({ mode, onNavigate }: { mode: PlatformMode; onNavigate: () => void }) {
-  const options: { id: PlatformMode; href: string; label: string; icon: typeof Building2 }[] = [
-    { id: 'uy-joy', href: ROUTES.home, label: 'Uy-joy', icon: Building2 },
-    { id: 'ish', href: ROUTES.jobs, label: 'Ish', icon: Briefcase },
+function ModeSwitch({ mode, onModeChange, onNavigate }: { mode: PlatformMode; onModeChange: (m: PlatformMode) => void; onNavigate: () => void }) {
+  const options: { id: PlatformMode; label: string; icon: typeof Building2 }[] = [
+    { id: 'uy-joy', label: 'Uy-joy', icon: Building2 },
+    { id: 'ish', label: 'Ish', icon: Briefcase },
   ];
   return (
     <nav aria-label="Boʻlim" className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-[var(--nav-border)] p-1">
-      {options.map(({ id, href, label, icon: Icon }) => (
-        <Link
+      {options.map(({ id, label, icon: Icon }) => (
+        <button
           key={id}
-          href={href}
-          onClick={onNavigate}
+          type="button"
+          onClick={() => { onModeChange(id); onNavigate(); }}
           aria-current={mode === id ? 'page' : undefined}
           className={cn(
             'flex min-h-10 items-center justify-center gap-2 rounded-lg text-sm font-bold transition-colors',
@@ -219,7 +220,7 @@ function ModeSwitch({ mode, onNavigate }: { mode: PlatformMode; onNavigate: () =
         >
           <Icon className="h-4 w-4" />
           {label}
-        </Link>
+        </button>
       ))}
     </nav>
   );
@@ -303,8 +304,7 @@ function NavSearch({
 
 export function PlatformNavbar() {
   const pathname = usePathname();
-  // Ish mode shows jobs only: no Sotuv / Ijara tabs, posting, or housing menu entries.
-  const mode = getPlatformMode(pathname);
+  const { mode, setMode } = usePlatformMode();
   const { lang, setLang, t } = useI18n();
   const searchPlaceholder = mode === 'ish' ? t.nav_search_placeholder_jobs : t.nav_search_placeholder_home;
   const allPostLinks = getPostLinks(t);
@@ -427,14 +427,14 @@ export function PlatformNavbar() {
           >
             {(
               [
-                { id: 'uy-joy', href: ROUTES.home, label: 'Uy-joy', icon: Building2 },
-                { id: 'ish', href: ROUTES.jobs, label: 'Ish', icon: Briefcase },
+                { id: 'uy-joy', label: 'Uy-joy', icon: Building2 },
+                { id: 'ish', label: 'Ish', icon: Briefcase },
               ] as const
-            ).map(({ id, href, label, icon: Icon }) => (
-              <Link
+            ).map(({ id, label, icon: Icon }) => (
+              <button
                 key={id}
-                href={href}
-                onClick={closeAll}
+                type="button"
+                onClick={() => { setMode(id); closeAll(); }}
                 aria-current={mode === id ? 'page' : undefined}
                 className={cn(
                   'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors',
@@ -446,7 +446,7 @@ export function PlatformNavbar() {
               >
                 <Icon className="h-4 w-4" />
                 {label}
-              </Link>
+              </button>
             ))}
           </nav>
 
@@ -643,7 +643,7 @@ export function PlatformNavbar() {
 
         {/* Below lg the search gets its own full-width row */}
         <div className="px-4 pb-3 sm:px-6 lg:hidden">
-          <ModeSwitch mode={mode} onNavigate={closeAll} />
+          <ModeSwitch mode={mode} onModeChange={setMode} onNavigate={closeAll} />
           <NavSearch onSubmitted={closeAll} placeholder={searchPlaceholder} />
         </div>
 

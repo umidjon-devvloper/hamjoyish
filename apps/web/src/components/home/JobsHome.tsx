@@ -86,7 +86,7 @@ function JobsHero({ initialQuery, categorySlug }: { initialQuery?: string; categ
  * Home in Ish mode (/home/ish): only jobs — no Uy-joy content. Category and text filters come
  * from the URL (?category=slug, ?q=text), so navbar links and shared links land on the same view.
  */
-export function JobsHome({ categorySlug, query }: { categorySlug?: string; query?: string }) {
+export function JobsHome({ categorySlug, query }: { categorySlug?: string; query?: string } = {}) {
   useScrollRestore();
   const search = useJobSearch(categorySlug, query);
   const featured = useFeaturedJobs(2);
@@ -119,9 +119,7 @@ export function JobsHome({ categorySlug, query }: { categorySlug?: string; query
 
   return (
     <>
-      <JobsHero key={query ?? ''} initialQuery={query} categorySlug={categorySlug} />
-
-      <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6">
+      <div className="mt-8">
         <nav aria-label="Ish kategoriyalari" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 hide-scrollbar sm:mx-0 sm:px-0">
           <Link href={ROUTES.jobs} scroll={false} aria-current={!categorySlug ? 'page' : undefined} className={chipClass(!categorySlug)}>
             Barchasi

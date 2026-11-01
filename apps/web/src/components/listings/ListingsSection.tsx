@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ListingDeal } from '@/types/listing';
 import { DEMO_LISTINGS } from '@/data/listings';
 import { ROUTES } from '@/lib/navigation/routes';
@@ -21,16 +21,89 @@ const FILTERS: { id: DealFilter; label: string }[] = [
   { id: 'olish', label: 'Soʻrovlar' },
 ];
 
+const PAGE_SIZE = 12;
+
+function Pagination({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (p: number) => void }) {
+  if (totalPages <= 1) return null;
+
+  const pages = useMemo(() => {
+    const items: (number | '...')[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) items.push(i);
+    } else {
+      items.push(1);
+      if (page > 3) items.push('...');
+      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) items.push(i);
+      if (page < totalPages - 2) items.push('...');
+      items.push(totalPages);
+    }
+    return items;
+  }, [page, totalPages]);
+
+  const btnBase = 'flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors';
+
+  return (
+    <nav aria-label="Sahifalar" className="mt-8 flex items-center justify-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => onPageChange(page - 1)}
+        disabled={page === 1}
+        aria-label="Oldingi"
+        className={cn(btnBase, 'text-[var(--color-secondary)] hover:bg-[var(--color-field)] disabled:opacity-30 disabled:pointer-events-none')}
+      >
+        <ChevronLeft className="h-5 w-5" />
+      </button>
+      {pages.map((p, i) =>
+        p === '...' ? (
+          <span key={`dot-${i}`} className="flex h-10 w-10 items-center justify-center text-sm text-[var(--color-muted)]">...</span>
+        ) : (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onPageChange(p)}
+            aria-current={p === page ? 'page' : undefined}
+            className={cn(
+              btnBase,
+              p === page
+                ? 'border-2 border-[var(--color-secondary)] text-[var(--color-secondary)]'
+                : 'text-[var(--color-muted)] hover:bg-[var(--color-field)] hover:text-[var(--color-secondary)]'
+            )}
+          >
+            {p}
+          </button>
+        )
+      )}
+      <button
+        type="button"
+        onClick={() => onPageChange(page + 1)}
+        disabled={page === totalPages}
+        aria-label="Keyingi"
+        className={cn(btnBase, 'text-[var(--color-secondary)] hover:bg-[var(--color-field)] disabled:opacity-30 disabled:pointer-events-none')}
+      >
+        <ChevronRight className="h-5 w-5" />
+      </button>
+    </nav>
+  );
+}
+
 /** Home page: latest Uy-joy listings under the section cards. */
 export function ListingsSection() {
   const [filter, setFilter] = useState<DealFilter>('all');
+  const [page, setPage] = useState(1);
   const userListings = useUserListings();
   const { isVisible } = useListingModeration();
-  // Listings posted from this browser come first, then the demo ones.
   const visible = [...userListings, ...DEMO_LISTINGS].filter((l) => isVisible(l.id));
   const matches = (f: DealFilter) => (l: (typeof visible)[number]) =>
     f === 'all' ? !l.seeking : f === 'olish' ? Boolean(l.seeking) : !l.seeking && l.deal === f;
-  const listings = visible.filter(matches(filter));
+  const allFiltered = visible.filter(matches(filter));
+  const totalPages = Math.max(1, Math.ceil(allFiltered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const listings = allFiltered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const handleFilterChange = (f: DealFilter) => {
+    setFilter(f);
+    setPage(1);
+  };
 
   return (
     <section aria-labelledby="home-listings-heading" className="mt-12 sm:mt-14">
@@ -62,7 +135,7 @@ export function ListingsSection() {
                 key={f.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setFilter(f.id)}
+                onClick={() => handleFilterChange(f.id)}
                 className={cn(
                   'inline-flex h-[38px] items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-green)]/50',
                   active ? 'bg-[var(--color-brand-green)] text-white' : 'text-[#3A3F47] hover:bg-[var(--color-field)]',
@@ -89,24 +162,7 @@ export function ListingsSection() {
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {(filter === 'all' || filter === 'sotuv') && (
-          <Link
-            href={ROUTES.uyJoy.sale}
-            className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 text-sm font-semibold text-[var(--color-secondary)] transition-colors hover:border-[var(--color-brand-green)]/40 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-brand-green)]"
-          >
-            Barcha sotuv eʼlonlari <ArrowRight className="h-4 w-4" />
-          </Link>
-        )}
-        {(filter === 'all' || filter === 'ijara') && (
-          <Link
-            href={ROUTES.uyJoy.rent}
-            className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 text-sm font-semibold text-[var(--color-secondary)] transition-colors hover:border-[var(--color-brand-green)]/40 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-brand-green)]"
-          >
-            Barcha ijara eʼlonlari <ArrowRight className="h-4 w-4" />
-          </Link>
-        )}
-      </div>
+      <Pagination page={currentPage} totalPages={totalPages} onPageChange={setPage} />
     </section>
   );
 }
