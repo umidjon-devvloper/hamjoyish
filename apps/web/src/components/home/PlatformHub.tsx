@@ -2,7 +2,6 @@
 
 import { ListingsSection } from '@/components/listings/ListingsSection';
 import { HomeHero } from './HomeHero';
-import { HomeCategories } from './HomeCategories';
 import { BuyerRequests } from './BuyerRequests';
 import { HomeCtaBand } from './HomeCtaBand';
 import { JobsHome } from './JobsHome';
@@ -18,7 +17,6 @@ export function PlatformHub() {
         <JobsHome />
       ) : (
         <>
-          <HomeCategories />
           <ListingsSection />
           <BuyerRequests />
           <HomeCtaBand />
