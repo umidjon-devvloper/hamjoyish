@@ -27,6 +27,7 @@ export const DEMO_LISTINGS: PropertyListing[] = [
     features: ['Yevroremont', 'Konditsioner', 'Lift', 'Avtoturargoh', 'Ipoteka mumkin'],
     postedAt: '2026-10-11',
     isTop: true,
+    promoTier: 'gold',
     seller: { name: 'Dilshod A.', type: 'mulkdor', phone: '+998 93 655 89 59' },
   },
   {
@@ -73,6 +74,7 @@ export const DEMO_LISTINGS: PropertyListing[] = [
     features: ['Ikki qavatli', 'Gaz', 'Markaziy suv', 'Garaj', 'Bogʻ'],
     postedAt: '2026-10-10',
     isTop: true,
+    promoTier: 'gold',
     seller: { name: 'Uy-Invest agentligi', type: 'agentlik', phone: '+998 93 655 89 59' },
   },
   {
