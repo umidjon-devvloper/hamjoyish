@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { BedDouble, Building2, Camera, ChevronLeft, ChevronRight, Crown, Layers, MapPin, Maximize2, SearchCheck, Star } from 'lucide-react';
+import { BedDouble, Building2, Camera, ChevronLeft, ChevronRight, Layers, MapPin, Maximize2, SearchCheck, Star } from 'lucide-react';
 import type { PropertyListing } from '@/types/listing';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/lib/navigation/routes';
@@ -43,11 +43,9 @@ function PremiumListingCard({
       className="group relative flex flex-col overflow-hidden rounded-[22px] ring-2 ring-[#c7a052] shadow-[0_8px_32px_-8px_rgba(199,160,82,0.4)]"
       style={{ background: 'linear-gradient(to bottom, #fff, #fffbf0)' }}
     >
-      {/* Gold TOP banner */}
-      <div className="flex items-center justify-center gap-1.5 py-[5px]" style={{ background: 'linear-gradient(90deg, #b8860b, #daa520, #ffd700, #daa520, #b8860b)' }}>
-        <Crown className="h-3 w-3 text-white" strokeWidth={2.5} />
-        <span className="text-[10px] font-black uppercase tracking-[0.22em] text-white">TOP Premium</span>
-        <Star className="h-3 w-3 fill-white text-white" strokeWidth={0} />
+      {/* VIP ribbon corner badge */}
+      <div className="pointer-events-none absolute right-0 top-0 z-30 h-[72px] w-[72px]">
+        <Image src="/brand/vip-ribbon.webp" alt="VIP" fill className="object-contain" />
       </div>
 
       <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
