@@ -67,17 +67,6 @@ function PremiumListingCard({
           animation: premiumBorderSpin 3s linear infinite;
           z-index: 0;
         }
-        .premium-card-wrapper::after {
-          content: '';
-          position: absolute;
-          inset: -2px;
-          border-radius: 24px;
-          background: conic-gradient(from 0deg, #7c3aed, #ec4899, #f59e0b, #10b981, #3b82f6, #7c3aed);
-          animation: premiumBorderSpin 3s linear infinite;
-          filter: blur(12px);
-          opacity: 0.5;
-          z-index: -1;
-        }
         .premium-badge {
           animation: premiumPulse 2.5s ease-in-out infinite;
         }
