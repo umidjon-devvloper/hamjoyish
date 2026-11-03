@@ -32,14 +32,16 @@ export function SaveListingButton({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!session) {
-          appToast.info('Avval roʻyxatdan oʻting');
-          router.push(ROUTES.register);
-          return;
-        }
         const nowSaved = toggleSaved(listingId);
-        if (nowSaved) appToast.success('Eʼlon saqlandi');
-        else appToast.info('Eʼlon saqlanganlardan olib tashlandi');
+        if (nowSaved) {
+          if (!session) {
+            appToast.info('Roʻyxatdan oʻtsangiz saqlangan eʼlonlar saqlanib qoladi');
+          } else {
+            appToast.success('Eʼlon saqlandi');
+          }
+        } else {
+          appToast.info('Eʼlon saqlanganlardan olib tashlandi');
+        }
       }}
       className={cn(
         'flex shrink-0 items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-green)]/50 active:scale-95',

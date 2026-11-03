@@ -12,24 +12,24 @@ interface RequireAuthProps {
 
 export function RequireAuth({ children, redirectTo = '/register' }: RequireAuthProps) {
   const router = useRouter();
-  const { session, isHydrated, user } = useAuth();
+  const { isAuthenticated, isHydrated, user } = useAuth();
 
   useEffect(() => {
     if (!isHydrated) return;
-    if (!session) {
+    if (!isAuthenticated) {
       router.replace(redirectTo);
       return;
     }
     if (user.blocked) {
       router.replace('/login?blocked=1');
     }
-  }, [session, isHydrated, user.blocked, redirectTo, router]);
+  }, [isAuthenticated, isHydrated, user.blocked, redirectTo, router]);
 
   if (!isHydrated) {
     return <AuthGateSkeleton />;
   }
 
-  if (!session || user.blocked) {
+  if (!isAuthenticated || user.blocked) {
     return <AuthGateSkeleton />;
   }
 
