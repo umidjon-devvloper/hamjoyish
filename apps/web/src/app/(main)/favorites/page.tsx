@@ -18,7 +18,7 @@ export default function FavoritesPage() {
   const { savedJobs, isLoading, error, refresh, isHydrated } = useFavorites();
 
   return (
-    <RequireAuth>
+    <RequireAuth redirectTo="/register">
     <div className="page-container">
       <PageHeader
         title="Saqlangan ishlar"

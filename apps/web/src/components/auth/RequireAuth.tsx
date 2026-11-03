@@ -10,26 +10,26 @@ interface RequireAuthProps {
   redirectTo?: string;
 }
 
-export function RequireAuth({ children, redirectTo = '/login' }: RequireAuthProps) {
+export function RequireAuth({ children, redirectTo = '/register' }: RequireAuthProps) {
   const router = useRouter();
-  const { isAuthenticated, isHydrated, user } = useAuth();
+  const { session, isHydrated, user } = useAuth();
 
   useEffect(() => {
     if (!isHydrated) return;
-    if (!isAuthenticated) {
+    if (!session) {
       router.replace(redirectTo);
       return;
     }
     if (user.blocked) {
       router.replace('/login?blocked=1');
     }
-  }, [isAuthenticated, isHydrated, user.blocked, redirectTo, router]);
+  }, [session, isHydrated, user.blocked, redirectTo, router]);
 
   if (!isHydrated) {
     return <AuthGateSkeleton />;
   }
 
-  if (!isAuthenticated || user.blocked) {
+  if (!session || user.blocked) {
     return <AuthGateSkeleton />;
   }
 
