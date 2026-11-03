@@ -40,8 +40,8 @@ function PremiumListingCard({
 
   return (
     <article
-      className="group relative flex flex-col overflow-hidden rounded-[22px] ring-2 ring-[#c7a052] shadow-[0_8px_32px_-8px_rgba(199,160,82,0.4)]"
-      style={{ background: 'linear-gradient(to bottom, #fff, #fffbf0)' }}
+      className="group relative flex flex-col overflow-hidden rounded-[22px] ring-2 ring-[#7c3aed] shadow-[0_8px_32px_-8px_rgba(124,58,237,0.4)]"
+      style={{ background: 'linear-gradient(to bottom, #fff, #f5f0ff)' }}
     >
       {/* VIP ribbon corner badge */}
       <div className="pointer-events-none absolute right-0 top-0 z-30 h-[72px] w-[72px]">
