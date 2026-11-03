@@ -41,44 +41,15 @@ function PremiumListingCard({
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes premiumBorderSpin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
         @keyframes premiumPulse {
           0%, 100% { opacity: 0.6; transform: scale(1); }
           50% { opacity: 1; transform: scale(1.05); }
         }
-        @keyframes premiumShine {
-          0% { transform: translateX(-100%) rotate(25deg); }
-          100% { transform: translateX(200%) rotate(25deg); }
-        }
-        .premium-card-wrapper {
-          position: relative;
-          border-radius: 22px;
-          padding: 3px;
-        }
-        .premium-card-wrapper::before {
-          content: '';
-          position: absolute;
-          inset: -2px;
-          border-radius: 24px;
-          background: conic-gradient(from 0deg, #7c3aed, #ec4899, #f59e0b, #10b981, #3b82f6, #7c3aed);
-          animation: premiumBorderSpin 3s linear infinite;
-          z-index: 0;
-        }
         .premium-badge {
           animation: premiumPulse 2.5s ease-in-out infinite;
         }
-        .premium-card-inner {
-          position: relative;
-          z-index: 1;
-          border-radius: 20px;
-          overflow: hidden;
-        }
       `}} />
-      <div className="premium-card-wrapper group">
-        <article className="premium-card-inner flex flex-col" style={{ background: 'linear-gradient(135deg, #1a0a2e, #16082b, #0f0520)' }}>
+      <article className="group relative flex flex-col overflow-hidden rounded-[22px] ring-2 ring-[#7c3aed] shadow-[0_8px_32px_-8px_rgba(124,58,237,0.35)]" style={{ background: 'linear-gradient(135deg, #1a0a2e, #16082b, #0f0520)' }}>
           {/* VIP ribbon corner badge */}
           <div className="pointer-events-none absolute right-0 top-0 z-30 h-[72px] w-[72px]">
             <Image src="/brand/vip-ribbon.webp" alt="VIP" fill className="object-contain" />
@@ -245,8 +216,7 @@ function PremiumListingCard({
               </time>
             </div>
           </div>
-        </article>
-      </div>
+      </article>
     </>
   );
 }
