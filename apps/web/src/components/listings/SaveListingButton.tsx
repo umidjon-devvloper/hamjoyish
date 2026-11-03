@@ -1,10 +1,13 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { appToast } from '@/lib/feedback/toast';
 import { useSavedListings } from '@/lib/listings/favorites';
+import { useAuth } from '@/context/AuthContext';
+import { ROUTES } from '@/lib/navigation/routes';
 
 /** Heart toggle for a listing. `overlay` sits on a photo; `outline` sits on a white card. */
 export function SaveListingButton({
@@ -17,6 +20,8 @@ export function SaveListingButton({
   className?: string;
 }) {
   const { isSaved, toggleSaved } = useSavedListings();
+  const { session } = useAuth();
+  const router = useRouter();
   const saved = isSaved(listingId);
 
   return (
@@ -27,6 +32,11 @@ export function SaveListingButton({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!session) {
+          appToast.info('Avval roʻyxatdan oʻting');
+          router.push(ROUTES.register);
+          return;
+        }
         const nowSaved = toggleSaved(listingId);
         if (nowSaved) appToast.success('Eʼlon saqlandi');
         else appToast.info('Eʼlon saqlanganlardan olib tashlandi');
